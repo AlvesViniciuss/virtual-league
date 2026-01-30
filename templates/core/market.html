@@ -1,0 +1,184 @@
+{% extends 'core/base.html' %}
+{% load money_filters %} {% block content %}
+
+<div class="mb-6">
+    <h1 class="text-3xl font-bold text-white flex items-center gap-2">
+        🔨 Sala de Leilão
+    </h1>
+    <p class="text-slate-400 mt-1">
+        Encontre reforços, filtre por posição e dê o melhor lance.
+    </p>
+</div>
+
+<div class="bg-slate-800 p-4 rounded-xl border border-slate-700 mb-6 shadow-lg">
+    <form method="get" class="grid grid-cols-1 md:grid-cols-6 gap-4 items-end">
+        
+        <div class="md:col-span-2">
+            <label class="block text-xs font-bold text-slate-400 mb-1 uppercase">Nome do Atleta</label>
+            <input type="text" name="name" value="{{ filters.name|default:'' }}" placeholder="Ex: Neymar, Messi..." 
+                   class="w-full p-2 bg-slate-900 border border-slate-600 rounded text-white text-sm focus:border-blue-500 focus:outline-none">
+        </div>
+
+        <div>
+            <label class="block text-xs font-bold text-slate-400 mb-1 uppercase">Posição</label>
+            <select name="position" class="w-full p-2 bg-slate-900 border border-slate-600 rounded text-white text-sm focus:border-blue-500 focus:outline-none">
+                <option value="">Todas</option>
+                {% for code, label in positions %}
+                    <option value="{{ code }}" {% if filters.position == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="flex gap-2">
+            <div class="w-1/2">
+                <label class="block text-xs font-bold text-slate-400 mb-1 uppercase">OVR Min</label>
+                <input type="number" name="overall_min" value="{{ filters.overall_min|default:'' }}" placeholder="0" 
+                       class="w-full p-2 bg-slate-900 border border-slate-600 rounded text-white text-sm text-center focus:border-blue-500 focus:outline-none">
+            </div>
+            <div class="w-1/2">
+                <label class="block text-xs font-bold text-slate-400 mb-1 uppercase">OVR Max</label>
+                <input type="number" name="overall_max" value="{{ filters.overall_max|default:'' }}" placeholder="99" 
+                       class="w-full p-2 bg-slate-900 border border-slate-600 rounded text-white text-sm text-center focus:border-blue-500 focus:outline-none">
+            </div>
+        </div>
+
+        <div>
+            <label class="block text-xs font-bold text-slate-400 mb-1 uppercase">Valor Máx ($)</label>
+            <input type="number" name="price_max" value="{{ filters.price_max|default:'' }}" placeholder="Ex: 50000000" 
+                   class="w-full p-2 bg-slate-900 border border-slate-600 rounded text-white text-sm focus:border-green-500 focus:outline-none">
+        </div>
+
+        <div>
+            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-4 rounded transition flex items-center justify-center gap-2">
+                🔍 Filtrar
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden shadow-2xl">
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-slate-900 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-700">
+                    <th class="p-4 w-16">Foto</th>
+                    <th class="p-4">Atleta</th>
+                    <th class="p-4 text-center">Posição</th>
+                    <th class="p-4 text-center">Overall</th>
+                    <th class="p-4 text-right">Lance Atual / Inicial</th>
+                    <th class="p-4 text-center">Ação</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-700 text-sm">
+                {% for player in players %}
+                <tr class="hover:bg-slate-700/50 transition duration-150 group">
+                    
+                    <td class="p-4">
+                        <div class="w-10 h-10 rounded-full bg-slate-600 flex items-center justify-center overflow-hidden border border-slate-500">
+                            {% if player.image %}
+                                <img src="{{ player.image.url }}" class="w-full h-full object-cover">
+                            {% else %}
+                                <span class="text-lg">👤</span>
+                            {% endif %}
+                        </div>
+                    </td>
+
+                    <td class="p-4">
+                        <div class="font-bold text-white text-base">{{ player.name }}</div>
+                        <div class="text-xs text-slate-500">{{ player.real_team }}</div>
+                    </td>
+
+                    <td class="p-4 text-center">
+                        <span class="px-2 py-1 rounded text-[10px] font-bold border border-slate-600 bg-slate-800 text-slate-300">
+                            {{ player.get_position_display }}
+                        </span>
+                    </td>
+
+                    <td class="p-4 text-center">
+                        <span class="font-bold text-yellow-500 text-lg">{{ player.overall }}</span>
+                    </td>
+
+                    <td class="p-4 text-right font-mono text-base">
+                        {% if player.has_active_bid %}
+                            <div class="text-yellow-400 font-bold">
+                                🔥 $ {{ player.display_price|money }}
+                            </div>
+                            <div class="text-[10px] text-slate-500">Em disputa</div>
+                        {% else %}
+                            <div class="text-green-400 font-bold">
+                                $ {{ player.display_price|money }}
+                            </div>
+                            <div class="text-[10px] text-slate-500">Lance Inicial</div>
+                        {% endif %}
+                    </td>
+
+                    <td class="p-4 text-center">
+                        <a href="{% url 'player_detail' player.id %}" 
+                           class="inline-block bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold py-2 px-4 rounded transition shadow-lg shadow-blue-900/20 group-hover:scale-105">
+                            {% if player.has_active_bid %}Cobrir Lance{% else %}Dar Lance{% endif %}
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="p-8 text-center text-slate-500 italic">
+                        Nenhum jogador encontrado com esses filtros.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <div class="bg-slate-900 p-3 border-t border-slate-700 text-right text-xs text-slate-500">
+        {{ players|length }} Jogadores listados nesta página
+    </div>
+</div>
+{% if players.has_other_pages %}
+<div class="flex justify-center items-center gap-2 mt-6">
+    
+    {% if players.has_previous %}
+        <a href="?{% param_replace page=players.previous_page_number %}" 
+           class="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded border border-slate-600 transition text-sm font-bold">
+            &larr; Anterior
+        </a>
+    {% else %}
+        <span class="bg-slate-800/50 text-slate-600 px-4 py-2 rounded border border-slate-700/50 cursor-not-allowed text-sm">
+            &larr; Anterior
+        </span>
+    {% endif %}
+
+    <div class="flex gap-1">
+        {% for i in players.paginator.page_range %}
+            {% if players.number == i %}
+                <span class="bg-blue-600 text-white w-8 h-8 flex items-center justify-center rounded font-bold border border-blue-500 shadow-lg shadow-blue-900/50">
+                    {{ i }}
+                </span>
+            {% elif i > players.number|add:'-3' and i < players.number|add:'3' %}
+                <a href="?{% param_replace page=i %}" 
+                   class="bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white w-8 h-8 flex items-center justify-center rounded border border-slate-600 transition">
+                    {{ i }}
+                </a>
+            {% endif %}
+        {% endfor %}
+    </div>
+
+    {% if players.has_next %}
+        <a href="?{% param_replace page=players.next_page_number %}" 
+           class="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded border border-slate-600 transition text-sm font-bold">
+            Próxima &rarr;
+        </a>
+    {% else %}
+        <span class="bg-slate-800/50 text-slate-600 px-4 py-2 rounded border border-slate-700/50 cursor-not-allowed text-sm">
+            Próxima &rarr;
+        </span>
+    {% endif %}
+    
+</div>
+
+<div class="text-center text-xs text-slate-500 mt-2 mb-8">
+    Mostrando {{ players.start_index }} - {{ players.end_index }} de {{ players.paginator.count }} jogadores
+</div>
+{% endif %}
+
+{% endblock %}

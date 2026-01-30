@@ -1,0 +1,286 @@
+{% extends 'core/base.html' %}
+{% load money_filters %} 
+
+{% block content %}
+
+
+{% if not team %}
+<div class="max-w-md mx-auto bg-slate-800 p-8 rounded-xl border border-slate-700 mt-10">
+    <h2 class="text-2xl font-bold text-center mb-4">Bem-vindo, Manager! 👋</h2>
+    <p class="text-slate-400 text-center mb-6">Para começar, funde o seu clube.</p>
+    
+    <form method="post">
+        {% csrf_token %}
+        <label class="block text-sm font-bold mb-2">Nome do Clube</label>
+        <input type="text" name="team_name" placeholder="Ex: Real Friends FC" required
+               class="w-full p-3 rounded bg-slate-700 text-white mb-4 border border-slate-600">
+        
+        <button type="submit" class="w-full bg-green-500 hover:bg-green-400 text-white font-bold py-3 rounded">
+            Fundar Clube
+        </button>
+    </form>
+</div>
+
+{% else %}
+
+<div class="bg-gradient-to-r from-blue-900 to-slate-900 p-6 rounded-xl border border-blue-700 mb-6 flex justify-between items-center shadow-lg">
+    <div>
+        <h1 class="text-4xl font-bold text-white flex items-center gap-3">
+            {% if team.badge %}
+                <img src="{{ team.badge.url }}" class="w-12 h-12 object-contain">
+            {% else %}
+                🛡️
+            {% endif %}
+            {{ team.name }}
+        </h1>
+        <p class="text-blue-300 mt-1 ml-1">Técnico: {{ user.username }}</p>
+    </div>
+    <div class="text-right">
+        <span class="text-sm text-slate-400">Elenco</span>
+        <p class="text-2xl font-bold text-white">{{ team.squad.count }} Jogadores</p>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+    
+    <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 relative overflow-hidden shadow-md">
+        <div class="absolute top-0 right-0 p-4 opacity-10 text-6xl">💰</div>
+        <p class="text-sm text-slate-400 uppercase font-bold tracking-wider">Verba de Transferência</p>
+        
+        <div class="mt-2">
+            <p class="text-3xl font-bold text-green-400">$ {{ team.transfer_available|money }}</p>
+            <p class="text-xs text-slate-500">Livre para gastar</p>
+        </div>
+
+        <div class="mt-4 pt-4 border-t border-slate-700 flex justify-between text-sm">
+            <span class="text-slate-400">Total em Caixa:</span>
+            <span class="text-white">$ {{ team.transfer_budget|money }}</span>
+        </div>
+        <div class="flex justify-between text-sm">
+            <span class="text-slate-400">Bloqueado em Lances:</span>
+            <span class="text-red-400">$ {{ team.transfer_blocked|money }}</span>
+        </div>
+    </div>
+
+    <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 relative overflow-hidden shadow-md">
+        <div class="absolute top-0 right-0 p-4 opacity-10 text-6xl">📉</div>
+        <p class="text-sm text-slate-400 uppercase font-bold tracking-wider">Teto Salarial</p>
+        
+        <div class="mt-2">
+            <p class="text-3xl font-bold text-blue-400">$ {{ team.wage_available|money }}</p>
+            <p class="text-xs text-slate-500">Espaço livre real (Semanal)</p>
+        </div>
+
+        <div class="mt-4 pt-4 border-t border-slate-700 flex justify-between text-sm">
+            <span class="text-slate-400">Teto Máximo:</span>
+            <span class="text-white">$ {{ team.wage_budget|money }}</span>
+        </div>
+        <div class="flex justify-between text-sm">
+            <span class="text-slate-400">Gasto com Elenco:</span>
+            <span class="text-red-300">$ {{ team.current_wage_bill|money }}</span>
+        </div>
+        <div class="flex justify-between text-sm">
+            <span class="text-slate-400">Bloqueado em Lances:</span>
+            <span class="text-yellow-500">$ {{ team.wage_blocked_by_bids|money }}</span>
+        </div>
+    </div>
+</div>
+
+<div class="bg-slate-800 p-6 rounded-xl border border-slate-700 mb-8 shadow-lg">
+    <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-white flex items-center gap-2">
+            ⚖️ Ajuste Orçamentário
+        </h3>
+        <span class="text-xs text-slate-400 hidden md:inline">Mova fundos livremente entre os orçamentos</span>
+    </div>
+
+    <form action="{% url 'adjust_budget' %}" method="post" id="budgetForm" class="flex flex-col md:flex-row gap-4 items-end">
+        {% csrf_token %}
+        
+       <div class="flex-grow w-full">
+            <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Valor para mover ($)</label>
+            <input type="text" inputmode="numeric" name="amount" required autocomplete="off"
+                placeholder="Ex: 5.000.000"
+                class="money-mask w-full p-3 bg-slate-900 border border-slate-600 rounded text-white font-mono focus:border-yellow-500 focus:outline-none">
+        </div>
+
+        <button type="submit" name="operation" value="to_wage" 
+                class="w-full md:w-auto bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-6 rounded flex items-center justify-center gap-2 transition border border-blue-400/30 shadow-lg active:scale-95">
+            <span>Para Salário 📉</span>
+        </button>
+
+        <button type="submit" name="operation" value="to_transfer" 
+                class="w-full md:w-auto bg-green-600 hover:bg-green-500 text-white font-bold py-3 px-6 rounded flex items-center justify-center gap-2 transition border border-green-400/30 shadow-lg active:scale-95">
+            <span>Para Caixa 💰</span>
+        </button>
+    </form>
+</div>
+
+<h2 class="text-xl font-bold mb-4 border-l-4 border-yellow-500 pl-3">Meu Elenco & Contratos</h2>
+
+<div class="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden shadow-2xl mb-10">
+    <div class="overflow-x-auto">
+        <table id="squadTable" class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-slate-900 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-700">
+                    <th class="p-4 w-16 text-center">Foto</th>
+                    
+                    <th onclick="sortTable(1, 'text')" class="p-4 cursor-pointer hover:text-white hover:bg-slate-800 transition select-none group">
+                        Atleta <span class="invisible group-hover:visible ml-1">↕️</span>
+                    </th>
+                    <th onclick="sortTable(2, 'text')" class="p-4 text-center cursor-pointer hover:text-white hover:bg-slate-800 transition select-none group">
+                        Pos <span class="invisible group-hover:visible ml-1">↕️</span>
+                    </th>
+                    <th onclick="sortTable(3, 'number')" class="p-4 text-center cursor-pointer hover:text-white hover:bg-slate-800 transition select-none group">
+                        OVR <span class="invisible group-hover:visible ml-1">↕️</span>
+                    </th>
+                    <th onclick="sortTable(4, 'money')" class="p-4 text-right border-l border-slate-700 cursor-pointer hover:text-white hover:bg-slate-800 transition select-none group">
+                        Valor Mercado <span class="invisible group-hover:visible ml-1">↕️</span>
+                    </th>
+                    <th onclick="sortTable(5, 'money')" class="p-4 text-right cursor-pointer hover:text-white hover:bg-slate-800 transition select-none group">
+                        Multa Rescisória <span class="invisible group-hover:visible ml-1">↕️</span>
+                    </th>
+                    <th onclick="sortTable(6, 'money')" class="p-4 text-right bg-slate-800/50 border-l border-slate-700 cursor-pointer hover:text-white hover:bg-slate-800 transition select-none group">
+                        Salário <span class="invisible group-hover:visible ml-1">↕️</span>
+                    </th>
+
+                    <th class="p-4 text-center">Gestão</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-700 text-sm">
+                {% for contract in team.squad.all %}
+                <tr class="hover:bg-slate-700/50 transition duration-150 group">
+                    
+                    <td class="p-3 text-center">
+                        <div class="w-10 h-10 rounded-full bg-slate-600 border border-slate-500 overflow-hidden mx-auto">
+                            {% if contract.player.image %}
+                                <img src="{{ contract.player.image.url }}" class="w-full h-full object-cover">
+                            {% else %}
+                                <span class="text-lg flex justify-center items-center h-full">👤</span>
+                            {% endif %}
+                        </div>
+                    </td>
+
+                    <td class="p-3">
+                        <span class="font-bold text-white text-base block">{{ contract.player.name }}</span>
+                    </td>
+
+                    <td class="p-3 text-center">
+                        <span class="px-2 py-1 rounded text-[10px] font-bold border border-slate-600 bg-slate-800 text-slate-300">
+                            {{ contract.player.get_position_display }}
+                        </span>
+                    </td>
+
+                    <td class="p-3 text-center">
+                        <span class="font-bold text-yellow-500 text-lg">{{ contract.player.overall }}</span>
+                    </td>
+
+                    <td class="p-3 text-right font-mono text-slate-300 border-l border-slate-700">
+                        $ {{ contract.player.calculate_price|money }}
+                    </td>
+
+                    <td class="p-3 text-right font-mono text-red-300">
+                        $ {{ contract.release_clause|money }}
+                    </td>
+
+                    <td class="p-3 text-right font-mono text-blue-300 bg-slate-800/30 border-l border-slate-700">
+                        $ {{ contract.salary|money }}
+                    </td>
+
+                    <td class="p-3 text-center">
+                        <a href="{% url 'manage_contract' contract.player.id %}" 
+                           class="inline-block bg-slate-600 hover:bg-slate-500 text-white text-xs font-bold py-2 px-3 rounded transition shadow hover:shadow-lg border border-slate-500">
+                            ⚙️ Gerir
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="p-10 text-center text-slate-500 italic bg-slate-800/50">
+                        <p class="text-lg mb-2">Seu elenco está vazio.</p>
+                        <a href="{% url 'market' %}" class="text-yellow-400 hover:underline">Vá ao Mercado para contratar!</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endif %}
+
+<script>
+    // --- LÓGICA DE ORDENAÇÃO DA TABELA ---
+    let sortDirection = {}; // Armazena a direção atual de cada coluna (asc/desc)
+
+    function sortTable(columnIndex, type) {
+        const table = document.getElementById("squadTable");
+        const tbody = table.tBodies[0];
+        const rows = Array.from(tbody.rows);
+        
+        // Inverte a direção atual ou define como ascendente na primeira vez
+        const isAscending = sortDirection[columnIndex] === 'asc';
+        sortDirection[columnIndex] = isAscending ? 'desc' : 'asc';
+
+        // Atualiza ícones visuais (opcional, remove de todos e põe no atual)
+        const headers = table.querySelectorAll('th span');
+        headers.forEach(span => span.innerText = '↕️'); 
+        const activeHeaderSpan = table.rows[0].cells[columnIndex].querySelector('span');
+        if(activeHeaderSpan) activeHeaderSpan.innerText = isAscending ? '⬇️' : '⬆️';
+
+        rows.sort((rowA, rowB) => {
+            let cellA = rowA.cells[columnIndex].innerText.trim();
+            let cellB = rowB.cells[columnIndex].innerText.trim();
+
+            if (type === 'number') {
+                // Ordenação Numérica (Overall)
+                return isAscending 
+                    ? parseFloat(cellA) - parseFloat(cellB) 
+                    : parseFloat(cellB) - parseFloat(cellA);
+            } 
+            else if (type === 'money') {
+                // Ordenação Financeira (Remove $ e pontos)
+                const moneyA = parseFloat(cellA.replace(/[$.]/g, "").replace(",", "."));
+                const moneyB = parseFloat(cellB.replace(/[$.]/g, "").replace(",", "."));
+                return isAscending ? moneyA - moneyB : moneyB - moneyA;
+            } 
+            else {
+                // Ordenação Texto (Nome, Posição)
+                return isAscending 
+                    ? cellA.localeCompare(cellB) 
+                    : cellB.localeCompare(cellA);
+            }
+        });
+
+        // Reinsere as linhas na nova ordem
+        tbody.append(...rows);
+    }
+
+    // --- SEUS SCRIPTS DE MÁSCARA ANTERIORES ---
+    function formatNumber(n) {
+        return n.replace(/\D/g, "").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    }
+
+    const moneyInputs = document.querySelectorAll('.money-mask');
+    moneyInputs.forEach(input => {
+        input.addEventListener('input', function(e) {
+            let cursorPosition = this.selectionStart;
+            let oldLength = this.value.length;
+            this.value = formatNumber(this.value);
+            let newLength = this.value.length;
+            cursorPosition = cursorPosition + (newLength - oldLength);
+            this.setSelectionRange(cursorPosition, cursorPosition);
+        });
+    });
+
+    const form = document.getElementById('budgetForm');
+    if (form) {
+        form.addEventListener('submit', function() {
+            moneyInputs.forEach(input => {
+                input.value = input.value.replace(/\./g, "");
+            });
+        });
+    }
+</script>
+
+{% endblock %}

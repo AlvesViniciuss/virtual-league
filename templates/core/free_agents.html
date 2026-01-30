@@ -1,0 +1,98 @@
+{% extends 'core/base.html' %}
+{% load money_filters %}
+
+{% block content %}
+
+<div class="flex justify-between items-center mb-6">
+    <h1 class="text-3xl font-bold text-white flex items-center gap-2">
+        🆓 Agentes Livres
+        <span class="text-sm bg-blue-600 text-white px-2 py-1 rounded-full">{{ players.count }} disponíveis</span>
+    </h1>
+    
+    <div class="bg-slate-800 px-4 py-2 rounded border border-blue-500/30">
+        <span class="text-xs text-slate-400 uppercase font-bold">Seu Espaço Salarial</span>
+        <p class="text-xl font-bold text-blue-400">$ {{ team.wage_available|money }}</p>
+    </div>
+</div>
+
+
+<div class="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden shadow-2xl">
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-slate-900 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-700">
+                    <th class="p-4 w-16 text-center">Foto</th>
+                    <th class="p-4">Atleta</th>
+                    <th class="p-4 text-center">Pos</th>
+                    <th class="p-4 text-center">OVR</th>
+                    <th class="p-4 text-right">Salário Mínimo</th>
+                    <th class="p-4 text-center w-64">Proposta ($)</th>
+                    <th class="p-4 text-center">Ação</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-700 text-sm">
+                {% for player in players %}
+                
+                {% widthratio player.overall 1 1000 as min_salary %}
+                
+                <tr class="hover:bg-slate-700/50 transition duration-150">
+                    
+                    <td class="p-3 text-center">
+                        <div class="w-10 h-10 rounded-full bg-slate-600 border border-slate-500 overflow-hidden mx-auto">
+                            {% if player.image %}
+                                <img src="{{ player.image.url }}" class="w-full h-full object-cover">
+                            {% else %}
+                                <span class="text-lg flex justify-center items-center h-full">👤</span>
+                            {% endif %}
+                        </div>
+                    </td>
+
+                    <td class="p-3">
+                        <span class="font-bold text-white text-base block">{{ player.name }}</span>
+                    </td>
+
+                    <td class="p-3 text-center">
+                        <span class="px-2 py-1 rounded text-[10px] font-bold border border-slate-600 bg-slate-800 text-slate-300">
+                            {{ player.get_position_display }}
+                        </span>
+                    </td>
+
+                    <td class="p-3 text-center">
+                        <span class="font-bold text-yellow-500 text-lg">{{ player.overall }}</span>
+                    </td>
+
+                    <td class="p-3 text-right font-mono text-slate-400">
+                        $ {{ min_salary }}
+                    </td>
+
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="player_id" value="{{ player.id }}">
+                        
+                        <td class="p-3">
+                            <input type="number" name="salary_offer" required
+                                   min="{{ min_salary }}"
+                                   placeholder="Mín: {{ min_salary }}"
+                                   class="w-full p-2 bg-slate-900 border border-slate-600 rounded text-white font-mono text-center focus:border-green-500 focus:outline-none">
+                        </td>
+
+                        <td class="p-3 text-center">
+                            <button type="submit" 
+                                    class="bg-green-600 hover:bg-green-500 text-white text-xs font-bold py-2 px-4 rounded transition shadow hover:shadow-lg uppercase tracking-wide">
+                                ✍️ Assinar
+                            </button>
+                        </td>
+                    </form>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="p-10 text-center text-slate-500 italic">
+                        Não há jogadores livres no mercado no momento.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,124 @@
+{% extends 'core/base.html' %}
+{% load money_filters %} 
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <a href="{% url 'my_team' %}" class="text-slate-400 hover:text-white mb-4 inline-block">&larr; Voltar para o Elenco</a>
+
+    <div class="bg-slate-800 rounded-xl border border-slate-700 shadow-2xl overflow-hidden">
+        
+        <div class="bg-gradient-to-r from-blue-900 to-slate-900 p-6 flex items-center space-x-4 border-b border-slate-700">
+            <div class="w-16 h-16 rounded-full bg-slate-700 border-2 border-slate-500 overflow-hidden shadow-lg">
+                {% if contract.player.image %}
+                    <img src="{{ contract.player.image.url }}" alt="{{ contract.player.name }}" class="w-full h-full object-cover">
+                {% else %}
+                    <span class="text-3xl flex justify-center items-center h-full">👤</span>
+                {% endif %}
+            </div>
+            <div>
+                <h1 class="text-2xl font-bold text-white">{{ contract.player.name }}</h1>
+                <p class="text-blue-300">Gestão de Contrato</p>
+            </div>
+            <div class="ml-auto text-right">
+                <span class="block bg-yellow-500 text-slate-900 text-xs font-bold px-2 py-1 rounded mb-1 text-center">
+                    {{ contract.player.overall }}
+                </span>
+                <span class="text-xs text-slate-400">{{ contract.player.position }}</span>
+            </div>
+        </div>
+
+        <div class="p-8">
+
+            <div class="grid grid-cols-2 gap-6 mb-8">
+                <div class="bg-slate-900 p-4 rounded-lg border border-slate-600">
+                    <p class="text-xs text-slate-500 uppercase font-bold mb-2">Simulação (Futuro)</p>
+                    <div class="mb-2">
+                        <span class="text-sm text-slate-400">Novo Salário:</span>
+                        <p class="text-xl font-mono text-white" id="salaryDisplay">$ {{ contract.salary|floatformat:0 }}</p>
+                    </div>
+                    <div>
+                        <span class="text-sm text-slate-400">Nova Multa (50x):</span>
+                        <p class="text-xl font-mono text-red-400" id="fineDisplay">$ {{ contract.release_clause|floatformat:0 }}</p>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 p-4 rounded-lg border border-blue-500/50 relative">
+                    <div class="absolute top-0 right-0 bg-blue-600 text-xs font-bold px-2 py-1 rounded-bl text-white">ORÇAMENTO</div>
+                    <p class="text-xs text-slate-500 uppercase font-bold mb-2">Espaço na Folha</p>
+                    <p class="text-2xl font-bold text-blue-400">$ {{ team.wage_available|money }}</p>
+                    <p class="text-xs text-slate-400 mt-1">Margem para aumentos.</p>
+                </div>
+            </div>
+
+            <form method="post" id="renewForm">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="renew"> <label class="block text-sm font-bold mb-2 text-white">Novo Salário</label>
+                <div class="flex items-center mb-2">
+                    <span class="p-3 bg-slate-700 border border-slate-600 rounded-l text-slate-300">$</span>
+                    
+                    <input type="number" name="new_salary" 
+                           value="{{ contract.salary|floatformat:'0' }}" 
+                           min="{{ min_salary|floatformat:'0' }}" 
+                           step="1"
+                           class="w-full p-3 bg-slate-800 border border-slate-600 text-white focus:border-blue-500 focus:outline-none rounded-r font-mono text-lg"
+                           id="salaryInput">
+                </div>
+                
+                <p class="text-xs text-slate-400 mb-6 flex justify-between">
+                    <span>Mínimo permitido: $ {{ min_salary|money }}</span>
+                    <span class="text-yellow-500 font-bold">⚠️ Regra: Multa = Salário x 50</span>
+                </p>
+
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-lg transition shadow-lg shadow-blue-900/50 mb-8">
+                    💾 Salvar Alterações
+                </button>
+            </form>
+
+            <div class="border-t border-slate-700 pt-6 mt-6">
+                <h3 class="text-red-500 font-bold mb-2 flex items-center gap-2">
+                    🚫 Zona de Rescisão
+                </h3>
+                <p class="text-slate-400 text-xs mb-4">
+                    Ao dispensar o jogador, ele ficará livre no mercado (Free Agent) e você perderá os direitos sobre ele. 
+                    <br><strong class="text-slate-300">O salário será removido da sua folha de pagamento imediatamente.</strong>
+                </p>
+
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="release"> <button type="submit" 
+                            onclick="return confirm('Tem certeza absoluta? Você perderá o jogador e não receberá reembolso de transferência.')"
+                            class="w-full border border-red-600/50 text-red-500 hover:bg-red-600 hover:text-white font-bold py-3 rounded-lg transition text-sm uppercase tracking-wider">
+                        ⚠️ Dispensar Jogador
+                    </button>
+                </form>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    const salaryInput = document.getElementById('salaryInput');
+    const salaryDisplay = document.getElementById('salaryDisplay');
+    const fineDisplay = document.getElementById('fineDisplay');
+
+    // Função de formatação para moeda (brasileira)
+    function formatMoney(value) {
+        return value.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    }
+
+    // Escuta cada tecla digitada
+    salaryInput.addEventListener('input', function() {
+        // Pega o valor (ou 0 se estiver vazio)
+        let val = parseInt(this.value) || 0;
+        
+        // CÁLCULO DA MULTA: 50 VEZES
+        let fine = val * 50;
+
+        // Atualiza o texto na tela
+        salaryDisplay.innerText = '$ ' + formatMoney(val);
+        fineDisplay.innerText = '$ ' + formatMoney(fine);
+    });
+</script>
+
+{% endblock %}

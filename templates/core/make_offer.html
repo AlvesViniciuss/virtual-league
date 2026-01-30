@@ -1,0 +1,148 @@
+{% extends 'core/base.html' %}
+{% load money_filters %} {% block content %}
+<div class="max-w-4xl mx-auto">
+    
+    <a href="{% url 'transfer_market' %}" class="text-slate-400 hover:text-white mb-6 inline-block flex items-center gap-2">
+        &larr; Voltar ao Mercado
+    </a>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        
+        <div class="col-span-1 bg-slate-800 rounded-xl border border-slate-700 p-6 flex flex-col items-center text-center shadow-lg h-fit">
+            <div class="w-32 h-32 rounded-full bg-slate-700 border-4 border-slate-600 overflow-hidden mb-4 shadow-2xl flex items-center justify-center">
+                {% if player.image %}
+                    <img src="{{ player.image.url }}" class="w-full h-full object-cover">
+                {% else %}
+                    <span class="text-6xl">👤</span>
+                {% endif %}
+            </div>
+            
+            <h2 class="text-2xl font-bold text-white">{{ player.name }}</h2>
+            <div class="flex gap-2 mt-2 justify-center">
+                <span class="bg-yellow-500 text-slate-900 font-bold px-2 py-1 rounded text-sm">{{ player.overall }} OVR</span>
+                <span class="bg-slate-500 text-white font-bold px-2 py-1 rounded text-sm">{{ player.position }}</span>
+            </div>
+
+            <div class="w-full border-t border-slate-700 my-6"></div>
+
+            <div class="w-full text-left space-y-3">
+                <div class="flex justify-between items-center bg-red-500/10 p-2 rounded border border-red-500/30">
+                    <span class="text-red-300 text-sm font-bold">Multa Atual:</span>
+                    <span class="text-red-400 font-bold font-mono">$ {{ player.release_clause|money }}</span>
+                </div>
+                <div class="flex justify-between items-center bg-blue-500/10 p-2 rounded border border-blue-500/30">
+                    <span class="text-blue-300 text-sm font-bold">Pede (Min):</span>
+                    <span class="text-blue-400 font-bold font-mono">$ {{ min_salary|money }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-span-1 md:col-span-2 bg-slate-800 rounded-xl border border-slate-700 p-8 shadow-lg">
+            
+            <h1 class="text-2xl font-bold text-white mb-2">Estruturar Negócio</h1>
+            <p class="text-slate-400 mb-6">Defina o valor da compra e o novo contrato do atleta.</p>
+
+            <form method="post" class="space-y-6" id="offerForm">
+                {% csrf_token %}
+                
+                <div class="bg-slate-900/50 p-4 rounded-lg border border-slate-600">
+                    <label class="block text-sm font-bold text-green-400 mb-2 uppercase">1. Valor da Compra (Para o Clube)</label>
+                    <div class="relative">
+                        <span class="absolute left-4 top-3.5 text-slate-400">$</span>
+                        
+                        <input type="text" inputmode="numeric" name="offer_value" id="offerInput"
+                               required autocomplete="off"
+                               class="money-mask w-full bg-slate-800 border border-slate-500 rounded p-3 pl-8 text-white font-mono focus:border-green-500 focus:outline-none placeholder-slate-600"
+                               placeholder="Ex: {{ player.base_price|money }}">
+                    </div>
+                    {% if player.contract %}
+                        <button type="button" onclick="fillBuyout()" class="text-xs text-red-400 hover:text-red-300 underline mt-2">
+                            Pagar Multa Integral ($ {{ player.release_clause|money }})
+                        </button>
+                    {% endif %}
+                </div>
+
+                <div class="bg-slate-900/50 p-4 rounded-lg border border-slate-600">
+                    <label class="block text-sm font-bold text-blue-400 mb-2 uppercase">2. Novo Salário (Para o Jogador)</label>
+                    <div class="relative">
+                        <span class="absolute left-4 top-3.5 text-slate-400">$</span>
+                        <input type="text" inputmode="numeric" name="new_salary" id="salaryInput"
+                               required autocomplete="off"
+                               class="money-mask w-full bg-slate-800 border border-slate-500 rounded p-3 pl-8 text-white font-mono focus:border-blue-500 focus:outline-none placeholder-slate-600"
+                               placeholder="Mínimo: {{ min_salary|money }}">
+                    </div>
+                    
+                    <div class="mt-2 flex justify-between items-center text-xs">
+                        <span class="text-slate-400">Teto Salarial Livre: <span class="text-white">$ {{ buyer_team.wage_available|money }}</span></span>
+                        <span class="text-yellow-500 font-bold">Proteção Futura: <span id="futureFine">$ 0</span></span>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-500 hover:to-emerald-500 text-white font-bold py-4 rounded-lg shadow-lg transform active:scale-95 transition mt-4">
+                    🚀 Enviar Proposta / Finalizar
+                </button>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    // 1. Formata 1000 -> 1.000 (Visual)
+    function formatNumber(n) {
+        return n.replace(/\D/g, "").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    }
+
+    // 2. Limpa 1.000 -> 1000 (Para cálculo)
+    function cleanNumber(n) {
+        return parseInt(n.replace(/\./g, "")) || 0;
+    }
+
+    // 3. Aplica máscara enquanto digita
+    const moneyInputs = document.querySelectorAll('.money-mask');
+    moneyInputs.forEach(input => {
+        input.addEventListener('input', function(e) {
+            let cursorPosition = this.selectionStart;
+            let oldLength = this.value.length;
+            
+            this.value = formatNumber(this.value);
+            
+            let newLength = this.value.length;
+            cursorPosition = cursorPosition + (newLength - oldLength);
+            this.setSelectionRange(cursorPosition, cursorPosition);
+        });
+    });
+
+    // 4. Preenche Multa (Ao clicar no botão)
+    const offerInput = document.getElementById('offerInput');
+    function fillBuyout() {
+        // Aqui pegamos o valor puro do Django, formatamos e jogamos no input
+        const rawValue = "{{ player.release_clause|stringformat:'.0f' }}";
+        offerInput.value = formatNumber(rawValue);
+    }
+
+    // 5. Calcula Futura Multa (Tempo Real)
+    const salaryInput = document.getElementById('salaryInput');
+    const futureFineLabel = document.getElementById('futureFine');
+
+    salaryInput.addEventListener('input', function() {
+        let val = cleanNumber(this.value);
+        let fine = val * 50; 
+        
+        // Simula o filtro money via JS para feedback visual
+        let display = '$ ' + fine.toLocaleString('pt-BR');
+        if (fine > 1000000) display = '$ ' + (fine/1000000).toFixed(1) + ' M';
+        
+        futureFineLabel.innerText = display;
+    });
+
+    // 6. LIMPEZA CRÍTICA NO ENVIO
+    // O Django NÃO aceita "10.000". Ele quer "10000".
+    // Esse script remove os pontos no milésimo de segundo antes de enviar.
+    document.getElementById('offerForm').addEventListener('submit', function() {
+        moneyInputs.forEach(input => {
+            input.value = input.value.replace(/\./g, "");
+        });
+    });
+</script>
+{% endblock %}

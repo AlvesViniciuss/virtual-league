@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtual League</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+</head>
+<body class="bg-slate-900 text-white font-sans">
+
+
+    <nav class="bg-slate-800 border-b border-slate-700 p-4 sticky top-0 z-50 shadow-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <a href="/" class="text-2xl font-bold text-yellow-400 flex items-center gap-2 hover:opacity-80 transition">
+                🏆 Virtual League
+            </a>
+            
+            <div class="flex items-center gap-4">
+
+                <a href="{% url 'free_agents' %}" class="text-slate-300 hover:bg-slate-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition flex items-center gap-2">
+                    🆓 Livres
+                </a>
+                                
+                {% if season.is_auction_open %}
+                    <a href="{% url 'market' %}" class="text-slate-300 hover:bg-slate-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition flex items-center gap-2">
+                        🔨 Leilão
+                    </a>
+                {% else %}
+                    <span class="text-slate-600 cursor-not-allowed flex items-center gap-1" title="Fechado no momento">
+                        🔒 Leilão
+                    </span>
+                {% endif %}
+
+                {% if season.is_transfer_window_open %}
+                    <a href="{% url 'transfer_market' %}" class="text-slate-300 hover:bg-slate-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition flex items-center gap-2">
+                        🌍 Transferências
+                    </a>
+                {% else %}
+                    <span class="text-slate-600 cursor-not-allowed flex items-center gap-1" title="Janela Fechada">
+                        🔒 Transferências
+                    </span>
+                {% endif %}
+
+                <a href="{% url 'league_home' %}" class="text-slate-300 hover:text-white hover:bg-slate-800 px-3 py-2 rounded-md text-sm font-medium flex items-center gap-2 transition">
+                    🏆 Liga Oficial
+                </a>
+                
+                <a href="{% url 'my_team' %}" 
+                   class="text-slate-300 hover:bg-slate-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition flex items-center gap-2">
+                    ⚽ Meu Time
+                </a>
+
+                <a href="{% url 'my_proposals' %}" 
+                   class="text-slate-300 hover:bg-slate-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition flex items-center gap-2">
+                    📩 Minhas Propostas
+                </a>
+
+                <a href="{% url 'inbox' %}" 
+                   class="relative text-slate-300 hover:bg-slate-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition flex items-center gap-2 group">
+                    <span>📬 Inbox</span>
+                    {% if unread_count > 0 %}
+                        <span class="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white shadow-sm ring-2 ring-slate-800 animate-pulse">
+                            {{ unread_count }}
+                        </span>
+                    {% endif %}
+                </a>
+
+                {% if user.is_staff %}
+                    {% if not season.is_auction_open and season %}
+                        <a href="{% url 'process_auction' %}" 
+                           onclick="return confirm('ATENÇÃO: Isso encerrará todos os leilões vencidos, processará as compras e debitará o dinheiro dos times. Continuar?')"
+                           class="bg-red-600 hover:bg-red-500 text-white px-3 py-1 rounded text-xs font-bold uppercase tracking-wider animate-pulse border border-red-400 shadow-lg shadow-red-900/50">
+                            🚨 Apurar Resultados
+                        </a>
+                    {% endif %}
+                {% endif %}
+
+                <div class="h-6 w-px bg-slate-600 mx-2"></div>
+
+                {% if user.is_authenticated %}
+                    <div class="flex items-center gap-3">
+                        <span class="text-sm text-slate-400">Olá, <strong class="text-white">{{ user.username }}</strong></span>
+                        <form action="{% url 'logout' %}" method="post" class="inline">
+                            {% csrf_token %}
+                            <button type="submit" class="text-xs text-red-400 hover:text-red-300 hover:underline bg-transparent border-none cursor-pointer p-0">
+                                Sair
+                            </button>
+                        </form>
+                    </div>
+                {% else %}
+                    <a href="{% url 'login' %}" class="bg-yellow-500 text-slate-900 px-4 py-2 rounded font-bold hover:bg-yellow-400 transition text-sm">
+                        Entrar
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <main class="container mx-auto p-6 min-h-screen">
+        {% if messages %}
+            <div class="mb-6">
+                {% for message in messages %}
+                    <div class="p-4 rounded-lg shadow-lg text-white font-bold mb-2 flex items-center gap-2
+                        {% if message.tags == 'success' %} bg-green-600/90 border border-green-400
+                        {% elif message.tags == 'error' %} bg-red-600/90 border border-red-400
+                        {% elif message.tags == 'warning' %} bg-yellow-600/90 border border-yellow-400
+                        {% else %} bg-blue-600/90 border border-blue-400 {% endif %}">
+                        
+                        {% if message.tags == 'success' %}✅{% elif message.tags == 'error' %}❌{% elif message.tags == 'warning' %}⚠️{% endif %}
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <footer class="bg-slate-950 text-slate-500 py-6 text-center text-xs border-t border-slate-800 mt-10">
+        <p>&copy; 2026 Virtual League Manager. Todos os direitos reservados.</p>
+    </footer>
+
+</body>
+</html>
